@@ -122,7 +122,7 @@ Pull requests run backend and frontend checks, Docker builds, dependency review,
 
 Releases run only for maintainer-created stable version tags such as `v0.1.0`. The workflow verifies that the tag matches both package versions, that its commit is on `main`, reruns CI, and attaches a source archive and SHA-256 checksum to the generated GitHub Release. Publishing the backend and dashboard images to GHCR is opt-in: set the repository variable `PUBLISH_DOCKER_IMAGE` to `true` after allowing Actions to write packages.
 
-The repository owner still needs to require the validated `Required checks` job in the active `Protect main` ruleset. Secret scanning and push protection also depend on the repository's GitHub security settings and plan.
+The active `Protect main` ruleset requires the GitHub Actions checks `Backend checks`, `Frontend checks`, and `Docker builds`. The `Required checks` aggregator reports their combined result; the three underlying jobs remain the branch requirements so the separate MVP pull request can pass. Secret scanning and push protection are enabled in the repository settings.
 
 ## Roadmap
 
