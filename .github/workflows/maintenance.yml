@@ -1,0 +1,75 @@
+name: Weekly maintenance
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+concurrency:
+  group: weekly-maintenance
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Audit dependencies and recent CI failures
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      - name: Install Python audit target
+        run: python -m pip install --upgrade pip && python -m pip install '.[test,dev,audit]'
+      - name: Install pnpm and frontend dependencies
+        working-directory: frontend
+        run: npm install --global pnpm@11.25.0 && pnpm install --frozen-lockfile
+      - name: Audit Python dependencies
+        id: python-audit
+        continue-on-error: true
+        run: pip-audit --format=json --output="$RUNNER_TEMP/pip-audit.json"
+      - name: Audit JavaScript dependencies
+        id: javascript-audit
+        continue-on-error: true
+        working-directory: frontend
+        run: pnpm audit --json > "$RUNNER_TEMP/pnpm-audit.json"
+      - name: Check recent failed workflows on main
+        id: workflow-audit
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh run list --repo "$GITHUB_REPOSITORY" --branch main --status failure
+          --limit 100 --json workflowName,createdAt,url > "$RUNNER_TEMP/failed-runs.json"
+      - name: Create one issue when review is needed
+        id: maintenance-report
+        if: always()
+        env:
+          PYTHON_AUDIT_OUTCOME: ${{ steps.python-audit.outcome }}
+          JAVASCRIPT_AUDIT_OUTCOME: ${{ steps.javascript-audit.outcome }}
+          WORKFLOW_AUDIT_OUTCOME: ${{ steps.workflow-audit.outcome }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python .github/scripts/summarize_maintenance.py \
+            "$RUNNER_TEMP/pip-audit.json" \
+            "$RUNNER_TEMP/pnpm-audit.json" \
+            "$RUNNER_TEMP/failed-runs.json"
+          if [ "$(grep '^needs_attention=' "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2)" = "true" ]; then
+            existing_issue="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search 'Weekly maintenance review required in:title' --json title --jq 'any(.[]; .title == "Weekly maintenance review required")')"
+            if [ "$existing_issue" = "false" ]; then
+              gh issue create --repo "$GITHUB_REPOSITORY" \
+                --title "Weekly maintenance review required" \
+                --body-file "$RUNNER_TEMP/maintenance-issue.md"
+            else
+              echo "An open weekly maintenance issue already exists; no duplicate was created."
+            fi
+          else
+            echo "No dependency findings or recent main-branch workflow failures were found."
+          fi
