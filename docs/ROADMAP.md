@@ -46,7 +46,7 @@ Items are complete only when implemented, tested, and documented. The central pu
 - [x] MVP CI for backend, frontend, and Docker builds
 - [x] Dependency review, CodeQL, Dependabot, and weekly maintenance checks
 - [x] Maintainer-tagged release workflow
-- [ ] Add CI status checks to the protected `main` ruleset after workflows are validated
+- [x] Require CI, CodeQL, dependency review, and container scans in the protected `main` ruleset
 
 ## Explicitly out of scope for the MVP
 
