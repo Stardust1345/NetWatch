@@ -6,7 +6,7 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build
 
-FROM nginx/nginx-unprivileged:1.30.8-alpine3.24
+FROM nginx/nginx-unprivileged:1.31.10-alpine3.24
 USER root
 RUN apk upgrade --no-cache
 USER 101
