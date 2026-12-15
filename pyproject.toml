@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netwatch"
+version = "0.1.0"
+description = "Self-hosted network monitoring and diagnostics"
+requires-python = ">=3.11"
+dependencies = [
+  "aiohttp>=3.13,<4",
+  "dnspython>=2.8,<3",
+  "fastapi>=0.162,<0.163",
+  "uvicorn[standard]>=0.38,<1",
+]
+
+[project.optional-dependencies]
+test = [
+  "httpx2>=2,<3",
+  "pytest>=9,<10",
+  "pytest-asyncio>=1,<2",
+]
+dev = ["ruff>=0.14,<1"]
+
+[tool.setuptools]
+packages = ["app"]
+package-dir = { "" = "backend" }
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+pythonpath = ["backend"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"

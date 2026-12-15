@@ -1,41 +1,56 @@
 # NetWatch Roadmap
 
-This roadmap describes intended work. Items are not complete until implemented, tested, and documented.
+Items are complete only when implemented, tested, and documented. The central public plan is [GitHub Issue #2](https://github.com/Stardust1345/NetWatch/issues/2).
 
 ## Milestone 0 — Project foundation
-- [x] Initial project README and planning documentation
+
+- [x] Initial README and planning documentation
 - [x] Contribution and security guidance
-- [ ] Confirm product requirements and supported deployment platforms
-- [ ] Agree on initial API and data model
+- [x] Confirm the first implementation stack and deployment approach
 
 ## Milestone 1 — First monitoring loop
-- [ ] Create backend application skeleton
-- [ ] Add target configuration API
-- [ ] Implement HTTP(S) checks with timeout handling
-- [ ] Implement DNS checks
-- [ ] Persist check results and expose history
-- [ ] Add automated tests and CI
-- [ ] Document local development and Docker deployment
+
+- [x] FastAPI backend and SQLite schema
+- [x] Manually configured HTTP(S) and DNS A/AAAA targets
+- [x] Strict timeouts, bounded concurrency, and safe HTTP redirect handling
+- [x] SSRF protections with an explicit RFC1918/ULA opt-in
+- [x] Timestamped result persistence and current-status/history API
+- [x] Automated backend and frontend tests and CI
+- [x] Dashboard for live status, response time, and recent history
+- [x] Local development and Docker Compose instructions
 
 ## Milestone 2 — Dashboard and operations
-- [ ] Build status overview
-- [ ] Add target detail and history views
-- [ ] Add service health endpoint
-- [ ] Add structured logs and basic metrics
+
+- [x] Status overview and target cards
+- [x] Target history view with measured response times
+- [x] Backend health endpoint
+- [x] Structured JSON check logs
+- [ ] Operational metrics and retention controls in the UI
 
 ## Milestone 3 — Network diagnostics
-- [ ] Add ICMP reachability where supported
-- [ ] Add latency and packet-loss summaries
-- [ ] Add guided diagnostic explanations grounded in measurements
 
-## Milestone 4 — Alerts and stable release
-- [ ] Add configurable state-transition alerts
-- [ ] Add notification integration(s)
-- [ ] Threat-model and security review
-- [ ] Publish deployment guide and release notes
-- [ ] Tag first stable release only after acceptance criteria are met
+- [ ] ICMP reachability where supported and permitted
+- [ ] Latency and packet-loss summaries
+- [ ] Guided troubleshooting based on measured evidence
 
-## Community and maintenance
-- Review incoming issues and pull requests on their merits.
-- Keep roadmap changes tied to user feedback and real defects.
-- Publish releases when there is a meaningful, tested change—not to create artificial activity.
+## Milestone 4 — Alerts and first stable release
+
+- [ ] Configurable status-transition alerts
+- [ ] Notification integration(s)
+- [ ] Threat model and independent security review
+- [ ] Complete deployment guide and release acceptance criteria
+- [ ] First stable release after maintainer review
+
+## Engineering automation
+
+- [x] MVP CI for backend, frontend, and Docker builds
+- [ ] Dependency review, CodeQL, Dependabot, and weekly maintenance checks
+- [ ] Maintainer-tagged release workflow
+- [ ] Add CI status checks to the protected `main` ruleset after workflows are validated
+
+## Explicitly out of scope for the MVP
+
+- Automatic network discovery or intrusive port scans.
+- Automatic router, firewall, or endpoint changes.
+- Unsupported root-cause claims.
+- Replacing enterprise observability platforms.

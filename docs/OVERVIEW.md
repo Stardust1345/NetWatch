@@ -4,37 +4,43 @@
 
 ## Purpose
 
-NetWatch is a planned self-hosted network monitoring and diagnostics platform for home labs, self-hosters, and small teams. Its goal is to make availability and connectivity measurements easy to understand and act on.
+NetWatch is a self-hosted network monitoring platform for home labs, self-hosters, and small teams. It collects measurements from explicitly configured HTTP(S) endpoints and DNS names and presents their current status and recent history.
 
 ## Who it is for
 
-- Home-lab operators who want a single overview of important devices and services.
-- Self-hosters who need simple uptime and latency history.
-- Small teams that need lightweight monitoring without a complex enterprise stack.
+- Home-lab operators who want a single overview of important services.
+- Self-hosters who need simple uptime and response-time history.
+- Small teams that need lightweight monitoring they can run themselves.
 
 ## Principles
 
-1. **Evidence first:** show the measurements behind every status and diagnosis.
-2. **Useful defaults:** get a basic monitor running with minimal configuration.
+1. **Evidence first:** show the measurements behind every status.
+2. **Useful defaults:** start with explicit targets and bounded checks.
 3. **Privacy-conscious:** keep monitoring data under the operator's control.
-4. **Reliable before clever:** prioritize predictable checks and clear failure handling.
-5. **Accessible explanations:** translate technical symptoms into understandable guidance.
+4. **Reliable before clever:** use predictable checks and clear failure handling.
+5. **Accessible explanations:** add guidance only when supported by measured evidence.
 
-## Conceptual topology
+## Available in the first MVP
 
-![Conceptual NetWatch network topology](assets/network-topology.svg)
+- Manually configured HTTP and HTTPS URL checks.
+- DNS A and AAAA lookup checks.
+- SQLite persistence for current status and timestamped results.
+- A React dashboard with status, latency, last-check time, and recent history.
+- A health endpoint, bearer-token-protected target changes, Docker Compose deployment, and automated checks.
+- Default blocks for loopback, link-local, metadata, and other non-public destinations. RFC1918/ULA monitoring requires an explicit operator setting.
 
-The diagram is a planning illustration. It does not represent existing functionality.
+The check interval is configurable from 30 seconds to 24 hours; each target has a configurable timeout. Result retention is limited by both the configured time window and a global row cap.
 
-## Initial scope
+## Not included yet
 
-The first usable milestone should support manually configured targets and a small set of checks: ICMP reachability where permitted, DNS resolution, and HTTP(S) response checks. Results should include timestamps, durations, and explicit error information.
+- ICMP reachability, packet-loss measurements, or ping history.
+- Alerts and notification integrations.
+- A diagnosis engine or root-cause claims.
+- Network discovery, port scanning, or automatic changes to network equipment.
+- Multi-user accounts, role-based access, or a public-facing authentication layer.
 
-Automatic network discovery, complex alert routing, and AI-assisted diagnosis should wait until the core monitoring loop is reliable.
+These are roadmap items rather than current capabilities. See [ROADMAP.md](ROADMAP.md) for status and priorities.
 
-## Non-goals for the first milestone
+## Deployment boundary
 
-- Replacing enterprise observability suites.
-- Performing intrusive network scans by default.
-- Changing router, firewall, or endpoint configuration automatically.
-- Claiming root cause when only symptoms have been measured.
+Docker Compose binds the dashboard to `127.0.0.1:8080` by default and does not publish the backend port. The API's read endpoints are unauthenticated, so operators must add an authenticated proxy before making the dashboard reachable from untrusted networks.

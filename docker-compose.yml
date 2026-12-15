@@ -1,0 +1,55 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      NETWATCH_API_TOKEN: ${NETWATCH_API_TOKEN:?Set NETWATCH_API_TOKEN in .env}
+      NETWATCH_ALLOW_PRIVATE_TARGETS: ${NETWATCH_ALLOW_PRIVATE_TARGETS:-false}
+      NETWATCH_DATABASE_PATH: /data/netwatch.db
+      NETWATCH_MAX_CONCURRENT_CHECKS: ${NETWATCH_MAX_CONCURRENT_CHECKS:-10}
+      NETWATCH_MAX_TARGETS: ${NETWATCH_MAX_TARGETS:-500}
+      NETWATCH_RETENTION_DAYS: ${NETWATCH_RETENTION_DAYS:-30}
+    volumes:
+      - netwatch-data:/data
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2).read()"
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  dashboard:
+    build:
+      context: frontend
+      dockerfile: Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  netwatch-data:
