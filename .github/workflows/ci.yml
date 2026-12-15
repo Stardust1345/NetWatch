@@ -70,4 +70,4 @@ jobs:
       - name: Build backend image
         run: docker build --file backend/Dockerfile --tag netwatch-backend:ci .
       - name: Build dashboard image
-        run: docker build --file Dockerfile --tag netwatch-dashboard:ci frontend
+        run: docker build --file frontend/Dockerfile --tag netwatch-dashboard:ci frontend
