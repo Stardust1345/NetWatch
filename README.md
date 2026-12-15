@@ -6,67 +6,128 @@
 
 <p align="center">
   <strong>Monitor. Diagnose. Understand.</strong><br/>
-  Open-source network monitoring and diagnostics for home labs, self-hosters, and small teams.
+  Open-source network monitoring for home labs, self-hosters, and small teams.
 </p>
 
 <p align="center">
+  <a href="https://github.com/Stardust1345/NetWatch/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Stardust1345/NetWatch/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="https://github.com/Stardust1345/NetWatch/issues"><img alt="Issues" src="https://img.shields.io/github/issues/Stardust1345/NetWatch.svg" /></a>
+  <a href="https://github.com/Stardust1345/NetWatch/pulls"><img alt="Pull requests" src="https://img.shields.io/github/issues-pr/Stardust1345/NetWatch.svg" /></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-14b8a6.svg" /></a>
-  <a href="https://github.com/Stardust1345/Network-Monitor-/issues"><img alt="Issues" src="https://img.shields.io/github/issues/Stardust1345/Network-Monitor-.svg" /></a>
-  <a href="https://github.com/Stardust1345/Network-Monitor-/pulls"><img alt="Pull requests" src="https://img.shields.io/github/issues-pr/Stardust1345/Network-Monitor-.svg" /></a>
-  <img alt="Status" src="https://img.shields.io/badge/status-planning-blue.svg" />
 </p>
 
-> **Project status: Planning / initial documentation.** NetWatch is not yet a working monitoring product. Features described below are goals, not claims about existing functionality. Implementation will be developed and tested in separate changes.
+> **Project status: first MVP implementation.** NetWatch currently supports configured HTTP(S) and DNS checks, timestamped history, a read dashboard, and Docker Compose deployment. ICMP, alerts, and guided diagnosis remain planned. This MVP is not a hardened public monitoring service.
 
-## What is NetWatch?
+## What it does
 
-NetWatch aims to make network health understandable without requiring enterprise monitoring expertise. It is planned as a self-hostable platform that checks devices and services, records availability and latency, and helps users investigate common connectivity problems.
+- Check explicitly configured HTTP(S) endpoints and DNS A/AAAA records.
+- Record status, timestamps, response time, HTTP response codes, DNS answers, and safe error summaries.
+- View current status and bounded recent history in a React dashboard.
+- Run checks with strict timeouts, bounded concurrency, and bounded target/result storage.
+- Keep target changes behind a bearer token. Compose binds the dashboard to localhost by default.
+- Block loopback, link-local, metadata, and other non-public destinations by default. Operators can deliberately enable RFC1918 and IPv6 ULA targets.
 
-### Planned capabilities
+All target checks are scheduled by the backend. A newly added target is checked shortly after it is saved; the interval must be between 30 seconds and 24 hours.
 
-- **Availability checks** — monitor hosts and services with configurable checks.
-- **Performance history** — record latency, packet loss, and response times where supported.
-- **Service checks** — DNS and HTTP(S) checks, with clear failure details.
-- **Diagnostics** — guided troubleshooting that explains likely causes without overstating certainty.
-- **Notifications** — alert when a monitored target changes state.
-- **Dashboard** — a clear overview of current status and historical measurements.
-- **Self-hosting** — a documented deployment path, initially targeting Docker Compose and Linux.
+## Quick start with Docker Compose
 
-## Product direction
+Requirements: Docker Engine and Docker Compose v2.
 
-NetWatch will be built incrementally. The first milestone should prove a small, reliable monitoring loop before adding discovery, advanced diagnostics, or integrations.
+```sh
+cp .env.example .env
+```
 
-| Area | Initial direction |
-| --- | --- |
-| API | Python and FastAPI |
-| User interface | React and TypeScript |
-| Storage | SQLite for a simple first deployment; evaluate PostgreSQL as needs grow |
-| Deployment | Docker Compose |
-| Testing | Automated unit and integration tests in CI |
-| License | MIT, subject to the repository's LICENSE file |
+Replace the example token in `.env` with a random value, then start NetWatch:
 
-These are proposed choices, not implemented components. The architecture may change as the first working prototype is designed.
+```sh
+openssl rand -hex 32
+# Copy the output into NETWATCH_API_TOKEN in .env
+docker compose up --build -d
+```
+
+Open [http://127.0.0.1:8080](http://127.0.0.1:8080), enter the same API token in the dashboard, and add an HTTP(S) or DNS target. The API is reachable by the dashboard on the internal Compose network; it is not published as a host port. Results are stored in the `netwatch-data` Docker volume.
+
+To stop NetWatch while retaining results:
+
+```sh
+docker compose down
+```
+
+To remove the stored results as well, remove the volume with `docker compose down --volumes`.
+
+### Private network targets
+
+Private targets are intentionally disabled by default. To monitor IPv4 RFC1918 or IPv6 ULA addresses, set `NETWATCH_ALLOW_PRIVATE_TARGETS=true` in `.env` and restart the services. Loopback, link-local, multicast, reserved, and known cloud metadata destinations remain blocked. Review the [security notes](SECURITY.md) before enabling private monitoring.
+
+## API
+
+The API is served under `/api`:
+
+| Method   | Path                                  | Purpose                                                 |
+| -------- | ------------------------------------- | ------------------------------------------------------- |
+| `GET`    | `/api/health`                         | Backend and SQLite health                               |
+| `GET`    | `/api/targets`                        | Configured targets with their latest result             |
+| `POST`   | `/api/targets`                        | Add a target (bearer token required)                    |
+| `DELETE` | `/api/targets/{id}`                   | Remove a target and its history (bearer token required) |
+| `GET`    | `/api/targets/{id}/history?limit=100` | Read up to 1,000 recent results                         |
+
+HTTP targets require an `http://` or `https://` URL without user-info or a query string; this MVP does not support authenticated endpoint URLs. DNS targets accept a hostname and `A` or `AAAA` record type. HTTP request redirects are followed manually, revalidated at every hop, limited to three hops, and may not downgrade HTTPS to HTTP.
+
+Read endpoints do not require a token. Do not expose NetWatch directly to an untrusted network or the public internet. If you put it behind another proxy, add authentication for reads at that boundary too.
+
+## Local development
+
+Requirements: Python 3.12, Node.js 24, pnpm 11, and (for the full deployment check) Docker Compose v2.
+
+Backend:
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[test,dev]'
+export NETWATCH_API_TOKEN="$(openssl rand -hex 32)"
+export NETWATCH_DATABASE_PATH="./netwatch.db"
+uvicorn app.main:app --app-dir backend --reload
+```
+
+In a second terminal, start the dashboard development server:
+
+```sh
+cd frontend
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+The Vite development server proxies `/api` to `http://127.0.0.1:8000`. Open the URL printed by Vite and enter the exported API token.
+
+Run checks from the repository root:
+
+```sh
+ruff check backend
+ruff format --check backend
+pytest
+cd frontend
+pnpm lint
+pnpm format:check
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for branch and pull request guidance.
+
+## Roadmap
+
+The current scope and remaining work are tracked in [docs/ROADMAP.md](docs/ROADMAP.md) and [GitHub Issue #2](https://github.com/Stardust1345/NetWatch/issues/2). ICMP monitoring, alerts, and diagnostic guidance are not included in this MVP.
 
 ## Documentation
 
 - [Project overview](docs/OVERVIEW.md)
-- [Architecture proposal](docs/ARCHITECTURE.md)
+- [Architecture and API](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Contributing guide](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
-## Development
-
-The application code has not been added yet. The implementation plan and technical decisions will be tracked in the documentation and GitHub Issues. Please do not rely on NetWatch for production monitoring until a tested release is available.
-
-## Contributing
-
-Ideas, bug reports, documentation improvements, and code contributions will be welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and check existing issues before starting substantial work.
-
-## Security
-
-Please do not publish credentials, private IP information, logs containing secrets, or details of an unpatched vulnerability in a public issue. See [SECURITY.md](SECURITY.md).
-
 ## License
 
-NetWatch is intended to be released under the MIT License. The license applies once the repository's LICENSE file is added.
+NetWatch is licensed under the [MIT License](LICENSE).
