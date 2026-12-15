@@ -2,10 +2,11 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/mvp-monitoring]
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -31,6 +32,8 @@ jobs:
         run: ruff check backend
       - name: Check formatting
         run: ruff format --check backend
+      - name: Check workflow action pins
+        run: python .github/scripts/check_action_pins.py
       - name: Test
         run: pytest
 
@@ -71,3 +74,22 @@ jobs:
         run: docker build --file backend/Dockerfile --tag netwatch-backend:ci .
       - name: Build dashboard image
         run: docker build --file frontend/Dockerfile --tag netwatch-dashboard:ci frontend
+
+  required:
+    name: Required checks
+    if: always()
+    needs: [backend, frontend, docker]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require each CI job to pass
+        env:
+          BACKEND_RESULT: ${{ needs.backend.result }}
+          FRONTEND_RESULT: ${{ needs.frontend.result }}
+          DOCKER_RESULT: ${{ needs.docker.result }}
+        run: |
+          for result in "$BACKEND_RESULT" "$FRONTEND_RESULT" "$DOCKER_RESULT"; do
+            if [ "$result" != success ]; then
+              echo "A required CI job finished with result: $result" >&2
+              exit 1
+            fi
+          done

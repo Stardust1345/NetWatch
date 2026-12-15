@@ -116,6 +116,14 @@ pnpm build
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for branch and pull request guidance.
 
+## GitHub automation
+
+Pull requests run backend and frontend checks, Docker builds, dependency review, CodeQL, container vulnerability scans, and a check that third-party workflow actions use full commit SHAs. Dependabot proposes weekly updates as ordinary pull requests; no workflow merges them automatically. A weekly maintenance workflow checks Python and JavaScript dependencies and recent failures on `main`, and opens one issue only when it finds work to review.
+
+Releases run only for maintainer-created stable version tags such as `v0.1.0`. The workflow verifies that the tag matches both package versions, that its commit is on `main`, reruns CI, and attaches a source archive and SHA-256 checksum to the generated GitHub Release. Publishing the backend and dashboard images to GHCR is opt-in: set the repository variable `PUBLISH_DOCKER_IMAGE` to `true` after allowing Actions to write packages.
+
+The repository owner still needs to require the validated `Required checks` job in the active `Protect main` ruleset. Secret scanning and push protection also depend on the repository's GitHub security settings and plan.
+
 ## Roadmap
 
 The current scope and remaining work are tracked in [docs/ROADMAP.md](docs/ROADMAP.md) and [GitHub Issue #2](https://github.com/Stardust1345/NetWatch/issues/2). ICMP monitoring, alerts, and diagnostic guidance are not included in this MVP.
