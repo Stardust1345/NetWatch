@@ -7,7 +7,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 COPY pyproject.toml ./
 COPY backend ./backend
-RUN pip install --no-cache-dir . \
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir . \
     && addgroup --system netwatch \
     && adduser --system --ingroup netwatch --home /nonexistent netwatch \
     && mkdir -p /data \
